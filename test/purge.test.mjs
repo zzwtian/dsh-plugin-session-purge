@@ -253,12 +253,12 @@ function fakeReq(method, payload) {
   }
 }
 
-function mount(routePath, rejection) {
+function mount(routePath, rejection, modern = false) {
   const registered = []
   const ctx = {
     connection: undefined,
     get(name) {
-      if (name === 'connection') return { requestRejection: () => rejection }
+      if (name === 'connection') return modern ? {} : { requestRejection: () => rejection }
       return undefined
     },
     inject(deps, callback) {
@@ -292,6 +292,7 @@ function mount(routePath, rejection) {
     const route = mount('/session-purge', undefined)
     assert.equal(route.kind, 'exact')
     assert.equal(route.path, '/session-purge')
+    assert.equal(route.auth, 'required')
 
     const ok = fakeRes()
     await route.handler(fakeReq('POST', { sessionId: SESSION_ID }), ok)
@@ -322,6 +323,35 @@ function mount(routePath, rejection) {
   await denied.handler(fakeReq('POST', { sessionId: SESSION_ID }), unauthorized)
   assert.equal(unauthorized.status, 401)
   console.log('PASS HTTP 鉴权：未授权请求被拒（401）')
+}
+
+// --- DSH 0.3：webServer 路由 auth + peer 鉴权 --------------------------
+{
+  const fixture = await buildHome()
+  const previous = process.env.DSH_HOME
+  process.env.DSH_HOME = fixture.home
+  try {
+    const route = mount('/session-purge', undefined, true)
+    assert.equal(route.auth, 'required', '路由必须声明 required 鉴权')
+
+    // 无 Peer（未通过路由鉴权）必须拒绝，不能触达删除逻辑。
+    const denied = fakeRes()
+    await route.handler(fakeReq('POST', { sessionId: SESSION_ID }), denied)
+    assert.equal(denied.status, 401)
+    assert.equal(await exists(fixture.sessionDir), true, '未认证请求不能删除文件')
+
+    // 通过路由鉴权后，handler 收到已认证 Peer，正常执行删除。
+    const ok = fakeRes()
+    await route.handler(fakeReq('POST', { sessionId: SESSION_ID }), ok, { principal: { kind: 'owner' } })
+    assert.equal(ok.status, 200)
+    const payload = JSON.parse(ok.body())
+    assert.equal(payload.sessionId, SESSION_ID)
+    assert.equal(await exists(fixture.sessionDir), false)
+  } finally {
+    if (previous === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previous
+  }
+  console.log('PASS HTTP 鉴权（DSH 0.3）：无 peer 401，已认证 peer 正常删除')
 }
 
 /* ---------------------------------------------------------------- client 半 */

@@ -4,9 +4,10 @@
 
 选中的会话 → 右键 → 菜单最下方（归档下面，危险色，独立分隔线）→ 确认弹窗 → 消失。
 
-- 版本：**v2.1**（`2.1.0`）——安装脚本跨平台（macOS / Linux / Windows），新增 `install.ps1`
+- 版本：**v2.1.1**（`2.1.1`）——适配 DSH `0.3.0` 路由鉴权（不再依赖已移除的 `connection.requestRejection`）
+- 历史：**v2.1**（`2.1.0`）——安装脚本跨平台（macOS / Linux / Windows），新增 `install.ps1`
 - 上个版本：**v2**（`2.0.0`）——修了暗色主题下确认框「白底白字」的配色 bug
-- 目标运行时：DSH `0.2.x`（本机实测 `0.2.2-rc.3`）
+- 目标运行时：DSH `0.2.x` / `0.3.x`（实测 `0.2.2-rc.3`、`0.3.0-rc.2`）
 - 依赖：零。host 半只用 node 内置模块，浏览器半手写 loader 协议 + `require('react')`
 - 测试：`node test/purge.test.mjs`（真实文件擦除 + 路由鉴权 + 客户端菜单契约 + 主题对比度，全绿）
 
@@ -250,6 +251,7 @@ color:      'var(--dsw-alias-label-primary, #111111)'
 
 | 版本 | 日期 | 内容 |
 | --- | --- | --- |
+| **v2.1.1**（`2.1.1`） | 2026-12-16 | **适配 DSH 0.3**：路由显式使用 `auth: 'required'`，由 webServer 鉴权后把已认证 `peer` 传入 handler；旧版 `connection.requestRejection` 仅作为 0.2.x 兼容分支保留。修复 DSH 0.3.0-rc.2 下点「彻底删除」报 `host authentication unavailable`。`engines.dsh` 放宽到 `>=0.2.1-rc.1 <0.4.0`，测试补充新路由鉴权路径。 |
 | **v2.1**（`2.1.0`） | 2026-11-16 | **安装跨平台**：`install.sh` 自动探测 macOS / Linux / Windows 的 `dsh` CLI 位置，Windows 下把 `link:` 目标转成正斜杠 Windows 路径；新增 `install.ps1`（纯 PowerShell 入口，参数 `-ProfileName` / `-Resources` / `-DshCli`）。README 写明 `desktop` profile 归 Electron 独占管理、CLI 会被拒绝，须改走应用内插件管理器。作者署名 `zzwtian`。 |
 | **v2**（`2.0.0`） | 2026-11-15 | **修配色**：确认框改用真实存在的 `--dsw-alias-bg-layer-2` 作表面色，与 `--dsw-alias-label-primary` 同源；次要文字改用 `label-secondary`（不再靠 `opacity` 压暗）；错误色/遮罩改用主题 token。新增 WCAG 对比度回归测试 + 死 token 静态守卫。 |
 | v1（`0.1.0`） | 2026-11-15 | 首版：右键「彻底删除…」+ host 端真实擦除（停活 → 出归档 → 摘账本 → dispose 活会话 → 删日志/冷读缓存/概述缓存）。 |
